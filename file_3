@@ -1,0 +1,173 @@
+# ─────────────────────────────────────────────
+#  AI Chat Interface (Terminal Chatbot)
+#  Topics covered from course syllabus:
+#   Lab 3  - Variables, strings, identifiers
+#   Lab 4  - Branching, looping, conditionals
+#   Lab 5  - String methods & operations
+#   Lab 6  - Lists
+#   Lab 7  - Tuples & sets
+#   Lab 8  - Functions & default arguments
+#   Lab 9  - Recursion
+#   Lab 10 - Dictionaries, File I/O
+#   Lab 11 - Modules (os, json, random, datetime)
+#   Lab 12 - Exception handling (try/except)
+# ─────────────────────────────────────────────
+
+import os
+import json
+import random
+from datetime import datetime
+
+
+# ── Lab 11: Module-level constants (tuples = immutable, Lab 7) ──
+BOT_NAME: str = "PyBot"
+HISTORY_FILE: str = "chat_history.json"
+
+# ── Lab 7: Tuple of exit commands ──
+EXIT_COMMANDS: tuple = ("quit", "exit", "bye", "goodbye")
+
+# ── Lab 10: Dictionary – response knowledge base ──
+RESPONSES: dict = {
+    "hello":      ["Hey there! 👋", "Hello! How can I help?", "Hi! What's on your mind?"],
+    "how are you":["I'm just code, but I'm running great! 😄", "All systems go!"],
+    "name":       ["I'm PyBot, your Python-powered assistant!", "They call me PyBot 🤖"],
+    "help":       ["You can ask me anything! Type 'history' to see past chats, or 'quit' to exit."],
+    "time":       ["__TIME__"],   # special token – replaced at runtime
+    "joke":       [
+        "Why do programmers prefer dark mode? Because light attracts bugs! 🐛",
+        "Why did the programmer quit? Because he didn't get arrays! 😂",
+        "What's a computer's favourite snack? Microchips! 🍟"
+    ],
+    "python":     ["Python is awesome! Great choice to learn it 🐍", "Python powers AI, web apps, data science and more!"],
+    "default":    ["Hmm, I'm not sure about that 🤔", "Interesting! Tell me more.", "I'm still learning. Try asking something else!"]
+}
+
+
+# ── Lab 10: File I/O – load chat history ──
+def load_history() -> list:
+    """Load previous chat history from JSON file."""
+    try:
+        with open(HISTORY_FILE, "r") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+    except Exception as e:
+        print(f"[Warning] Could not load history: {e}")
+        return []
+
+
+# ── Lab 10: File I/O – save chat history ──
+def save_history(history: list) -> None:
+    """Save chat history to a JSON file."""
+    try:
+        with open(HISTORY_FILE, "w") as f:
+            json.dump(history, f, indent=2)
+    except Exception as e:
+        print(f"[Warning] Could not save history: {e}")
+
+
+# ── Lab 8: Function with default argument ──
+def format_message(sender: str, message: str, timestamp: str = "") -> str:
+    """Format a chat message for display."""
+    if not timestamp:
+        timestamp = datetime.now().strftime("%H:%M:%S")
+    return f"[{timestamp}] {sender}: {message}"
+
+
+# ── Lab 8: Function – find best response ──
+def get_response(user_input: str) -> str:
+    """
+    Match user input to a response from the knowledge base.
+    Uses string methods (Lab 5) and dictionary lookup (Lab 10).
+    """
+    text = user_input.lower().strip()   # Lab 5: string method
+
+    for keyword in RESPONSES:           # Lab 4: loop
+        if keyword in text:             # Lab 5: string 'in' operator
+            reply = random.choice(RESPONSES[keyword])
+            if reply == "__TIME__":     # special token for time
+                reply = f"Current time is {datetime.now().strftime('%H:%M:%S')} 🕐"
+            return reply
+
+    return random.choice(RESPONSES["default"])
+
+
+# ── Lab 9: Recursion – count words in message ──
+def count_words(words: list) -> int:
+    """Recursively count words in a list."""
+    if not words:           # base case
+        return 0
+    return 1 + count_words(words[1:])  # recursive case
+
+
+# ── Lab 6: List – display last N messages ──
+def show_history(history: list, limit: int = 5) -> None:
+    """Print the last `limit` messages from history."""
+    print("\n── Chat History ──")
+    recent = history[-limit:]           # Lab 6: list slicing
+    if not recent:
+        print("No history yet.")
+    for entry in recent:                # Lab 4: loop
+        print(format_message(entry["sender"], entry["message"], entry["time"]))
+    print("──────────────────\n")
+
+
+# ── Lab 8: Main function ──
+def main() -> None:
+    """Main chat loop."""
+    print("=" * 40)
+    print(f"  Welcome to {BOT_NAME} - AI Chat Interface")
+    print("  Type 'help', 'history', or 'quit'")
+    print("=" * 40)
+
+    # Lab 6: list to store session messages
+    history: list = load_history()
+
+    # Lab 4: main loop
+    while True:
+        # Lab 12: exception handling for unexpected input
+        try:
+            user_input: str = input("\nYou: ").strip()   # Lab 5: string method
+
+            # Lab 4: branching
+            if not user_input:
+                print(f"{BOT_NAME}: Please type something! 😊")
+                continue
+
+            # Lab 7: check membership in tuple
+            if user_input.lower() in EXIT_COMMANDS:
+                save_history(history)
+                print(f"{BOT_NAME}: Goodbye! Chat saved. See you next time 👋")
+                break
+
+            if user_input.lower() == "history":
+                show_history(history)
+                continue
+
+            # Lab 9: count words using recursion
+            word_list = user_input.split()      # Lab 5: string split
+            word_count = count_words(word_list) # recursive call
+
+            # Get bot response
+            response: str = get_response(user_input)
+            timestamp: str = datetime.now().strftime("%H:%M:%S")
+
+            # Lab 6: append to list
+            history.append({"sender": "You",    "message": user_input, "time": timestamp})
+            history.append({"sender": BOT_NAME, "message": response,   "time": timestamp})
+
+            # Display response
+            print(format_message(BOT_NAME, response))
+            print(f"  (Your message had {word_count} word{'s' if word_count != 1 else ''})")
+
+        except KeyboardInterrupt:
+            save_history(history)
+            print(f"\n{BOT_NAME}: Interrupted. Bye! 👋")
+            break
+        except Exception as e:
+            print(f"[Error] Something went wrong: {e}")
+
+
+# ── Lab 11: Module guard ──
+if __name__ == "__main__":
+    main()
